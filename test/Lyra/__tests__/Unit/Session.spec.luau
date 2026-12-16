@@ -407,6 +407,39 @@ describe("Session", function()
 		end)
 	end)
 
+	describe("cache handling", function()
+		it("should load the current record when the DataStore cache is stale", function()
+			local session = getSession()
+			session:setData({ coins = 10, inventory = {} })
+			session:save()
+			jest.advanceTimersByTime(1000)
+			session:unload()
+			jest.advanceTimersByTime(1000)
+
+			local staleCache = table.clone(mockData.mockCache)
+
+			session = getSession()
+			session:setData({ coins = 20, inventory = {} })
+			session:save()
+			jest.advanceTimersByTime(1000)
+			session:unload()
+			jest.advanceTimersByTime(1000)
+
+			-- Make the cache hold the record from the first save again.
+			for cacheKey, cached in staleCache do
+				mockData.mockCache[cacheKey] = {
+					value = cached.value,
+					keyInfo = cached.keyInfo,
+					timestamp = os.time(),
+				}
+			end
+
+			local promise = getSession():get()
+			jest.advanceTimersByTime(1000)
+			return expect(promise).resolves.toEqual({ coins = 20, inventory = {} })
+		end)
+	end)
+
 	describe("changedCallbacks", function()
 		it("should call callbacks with nil oldData when data first loads", function()
 			local callbackMock, callbackFn = jest.fn()
