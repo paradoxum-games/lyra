@@ -41,6 +41,10 @@ local Transactions = require(script.Parent.Transactions)
 local dataStoreRetry = require(script.Parent.dataStoreRetry)
 local noYield = require(script.Parent.noYield)
 
+-- The session-load read must never be served from the DataStore local cache.
+local getOptions = Instance.new("DataStoreGetOptions")
+getOptions.UseCache = false
+
 --[=[
 	Internal type definition for Session methods (used for metatable).
 
@@ -240,7 +244,7 @@ local function load(params: LoadParams): Promise.TPromise<LoadResult>
 
 	-- 1. Get the main record
 	return dataStoreRetry(function()
-			return ctx.recordStore:GetAsync(key)
+			return ctx.recordStore:GetAsync(key, getOptions)
 		end)
 		:andThen(function(record: Types.DataStoreRecord?, _keyInfo: DataStoreKeyInfo?)
 			-- 2. Extract metadata
